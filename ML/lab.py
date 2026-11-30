@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 import sklearn
-#from sklearn.model_selection import train_test_split
+
 
 DATA =Path(__file__).parent
 appartments =pd.read_csv(DATA/"apartments.csv")
@@ -31,3 +31,24 @@ print(avg_price)
 # e) supervised, classification
 # f) unsupervised
 
+plt.figure(figsize=(8,5))
+plt.scatter(appartments["area_m2"], appartments['price_kr'], alpha = 0.6)
+
+plt.xlabel("Area (m2)")
+plt.ylabel("price (kr)")
+plt.title("Apartment Price vs. Living Area")
+
+plt.show()
+
+# creat a model
+from sklearn.linear_model import LinearRegression
+
+x = appartments[["area_m2"]]
+y = appartments["price_kr"]
+
+model = LinearRegression()
+
+model.fit(x,y)
+
+print("coefficient:", model.coef_)
+print("Intercept:", model.intercept_)
