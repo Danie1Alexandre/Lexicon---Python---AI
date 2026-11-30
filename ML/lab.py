@@ -70,3 +70,22 @@ print("Price per extra m2 (30 -> 70):", diff_30_70)
 print("Price per extra m2 (70 -> 120):", diff_30_70)
 # price difference  bettwen 30 an 70 m2 is 38172.07858506912
 #  that is the samme as the coefficient of 38172.07858507
+
+
+#model 2
+x = appartments[["area_m2", "distance_center_km"]]
+y = appartments["price_kr"]
+
+model_2 = LinearRegression()
+model_2.fit(x,y)
+
+appartments = pd.DataFrame({
+    "area_m2":[70, 70],
+    "distance_center_km": [1,8] 
+})
+
+prediction = model_2.predict(appartments)
+
+print("70 m2, 1 km from center:", prediction[0])
+print("70 m2, 8 km from center:", prediction[1])
+print("Difference:", prediction[0] - prediction[1])
