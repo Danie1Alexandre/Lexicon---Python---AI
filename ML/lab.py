@@ -16,3 +16,18 @@ print("Head\n", appartments.head())
 print("shape", appartments.shape)
 
 print("describe\n", appartments.describe())
+
+avg_price = appartments.groupby('district')['price_kr'].mean().sort_values(ascending=False)
+print(avg_price)
+
+# Use price_kr for Y, case we want to predict a price. 
+#  X could be columns living area , number of rooms, location. Cause these three can affect the price.
+#this is regression casue we looking for a number
+
+# a) supervised, regression 
+# b) supervised, classification
+# c) unsupervised
+# d) supervised, regression
+# e) supervised, classification
+# f) unsupervised
+
