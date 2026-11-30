@@ -52,3 +52,21 @@ model.fit(x,y)
 
 print("coefficient:", model.coef_)
 print("Intercept:", model.intercept_)
+
+new_apartment = pd.DataFrame({"area_m2": [70]})
+predict_price = model.predict(new_apartment)
+print("Predicted price for 70 m2:", predict_price[0])
+
+
+new_apartments = pd.DataFrame({"area_m2": [30,70,120]})
+predict_price = model.predict(new_apartments)
+print("Predicted price for 30,70 and 120 m²:", predict_price)
+
+diff_30_70 = (predict_price[1] - predict_price[0]) / (70 -30)
+diff_70_120 = (predict_price[2] - predict_price[1]) / (120 -70)
+
+
+print("Price per extra m2 (30 -> 70):", diff_30_70)
+print("Price per extra m2 (70 -> 120):", diff_30_70)
+# price difference  bettwen 30 an 70 m2 is 38172.07858506912
+#  that is the samme as the coefficient of 38172.07858507
