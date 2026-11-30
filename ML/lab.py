@@ -14,3 +14,5 @@ print(pd.__version__)
 
 print("Head\n", appartments.head())
 print("shape", appartments.shape)
+
+print("describe\n", appartments.describe())
