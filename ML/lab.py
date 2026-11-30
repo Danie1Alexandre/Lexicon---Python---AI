@@ -12,3 +12,5 @@ print(sklearn.__version__)
 print(pd.__version__)
 
 
+print("Head\n", appartments.head())
+print("shape", appartments.shape)
