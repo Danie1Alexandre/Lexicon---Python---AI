@@ -65,3 +65,21 @@ C_model.fit(X_train, y_train)
 
 accuracy = C_model.score(X_test, y_test)
 print(accuracy)
+
+
+probabilities = C_model.predict_proba(X_test[:5])
+predictions  = C_model.predict(X_test[:5])
+
+for probabilities, predictions in zip(probabilities, predictions):
+    print(f"Probabilities: {probabilities.round(3)} -> Prediction: {predictions}")
+
+
+from sklearn.tree import DecisionTreeClassifier
+
+tree = DecisionTreeClassifier(max_depth=3, random_state=42)
+tree.fit(X_test, y_test)
+
+tree_acc = tree.score(X_test, y_test)
+
+print(f"Logistic Regression accuracy: {accuracy:.3f}")
+print(f"Decision Tree accuracy:       {tree_acc:.3f}")
