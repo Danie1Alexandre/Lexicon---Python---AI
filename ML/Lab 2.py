@@ -83,3 +83,37 @@ tree_acc = tree.score(X_test, y_test)
 
 print(f"Logistic Regression accuracy: {accuracy:.3f}")
 print(f"Decision Tree accuracy:       {tree_acc:.3f}")
+
+#10
+
+from sklearn.tree import export_text
+
+tree_text = export_text(tree, feature_names= list(x.columns))
+print(tree_text)
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+
+features = churn[['orders_last_year', 'avg_order_value']]
+scaler = StandardScaler()
+features_scaled = scaler.fit_transform(features)
+
+kmeans = KMeans(n_clusters=3, n_init=10, random_state=42)
+churn['group'] = kmeans.fit_predict(features_scaled)
+
+print(churn['group'].value_counts())
+print(churn.groupby('group').mean(numeric_only= True))
+
+from sklearn.neighbors import KNeighborsClassifier
+
+X_train, X_test, y_train, y_test = train_test_split(
+    x,y, test_size= 0.2, 
+    random_state= 42,
+    stratify= y)
+
+
+for k in [1, 5, 15]:
+    knn = KNeighborsClassifier(n_neighbors=k)
+    knn.fit(X_train, y_train)
+    accuracy2 = knn.score(X_test, y_test)
+    print(f"K= {k}: {accuracy2:.3}")    
