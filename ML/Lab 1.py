@@ -89,3 +89,7 @@ prediction = model_2.predict(appartments)
 print("70 m2, 1 km from center:", prediction[0])
 print("70 m2, 8 km from center:", prediction[1])
 print("Difference:", prediction[0] - prediction[1])
+
+
+
+
