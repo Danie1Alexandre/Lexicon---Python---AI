@@ -142,7 +142,7 @@ print(f"Python exact count: {'strawberry'.count('r')}")
 # decides how creative or predictable those guesses can be.
 #-------------
 
-# I'm skipping 10 because I don't want to download llama3.2:1b.
+# I'm skipping exercise 10 because I don't want to download llama3.2:1b.
 # Here is a short answer, anyway,
 # a small chatbot will be less good for obvious reasons:less training data.
 # A small chatbot will be faster, but only because it has less data,
