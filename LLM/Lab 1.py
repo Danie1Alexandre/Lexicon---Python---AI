@@ -80,7 +80,7 @@ def ask(prompt, temperautre = 0.7):
 #     print(ask(prompt, 1.5))
 
 # At Temperature 0, only the name "Pedal & Co." was suggested.
-# # At some temperature, some variation was added, but not in all of them.
+# # At temperature 1.5, some variation was added, but not in all of them.
 
 # --- Temperature 0 ---
 # Pedal & Co.
