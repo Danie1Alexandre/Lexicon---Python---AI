@@ -1,0 +1,28 @@
+{
+  "job_ads": {},
+  "profiles": {},
+  "matches": {},
+  "letters": {},
+  "prompt_log": [
+    {
+      "version": "V1 baseline",
+      "prompt_change": "Extract fields from the ad. Use unknown/null when absent.",
+      "average_score": null,
+      "individual_scores": []
+    },
+    {
+      "version": "V2 must-have rule",
+      "prompt_change": "Only put a skill in must_have when the ad explicitly says required, must, essential, or makes it a clear condition of the role. Put preferred/bonus skills in nice_to_have. Do not promote generic responsibilities into skills.",
+      "average_score": null,
+      "individual_scores": []
+    },
+    {
+      "version": "V3 examples and unknowns",
+      "prompt_change": "Only explicit mandatory criteria are must_have; preferred/desirable/bonus are nice_to_have. If seniority or work arrangement is not explicit, use unknown. Salary and deadline must be null unless directly stated. Example: 'Experience with Python is a plus' => nice_to_have=['Python'], must_have=[].",
+      "average_score": null,
+      "individual_scores": []
+    }
+  ],
+  "experiment": {},
+  "adversarial": []
+}
