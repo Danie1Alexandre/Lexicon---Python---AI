@@ -45,3 +45,8 @@ Constraints:
 - Highlight 2 or 3 matching skills from === MATCH RESULTS === using the quoted evidence.
 - Write in the exact same language as === JOB AD ===.
 - Maintain a warm, friendly, and professional tone."""
+
+FACT_CHECK_PROMPT = """You are a strict fact-checker.
+Compare the COVER LETTER against the CV and JOB AD.
+- List every claim, skill, role, company, or number in the cover letter that is NOT supported by the CV or JOB AD.
+- If every single claim is supported, reply with ONLY the exact word: OK"""

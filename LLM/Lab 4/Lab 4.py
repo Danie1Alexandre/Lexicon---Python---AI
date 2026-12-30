@@ -3,7 +3,8 @@ from pathlib import Path
 from typing import Literal
 import ollama
 from pydantic import BaseModel, ValidationError
-from cover_letter import COVER_LETTER_V1, COVER_LETTER_V2, COVER_LETTER_V3
+import re
+from prompt import COVER_LETTER_V1, COVER_LETTER_V2, COVER_LETTER_V3, FACT_CHECK_PROMPT
 
 MODEL = "llama3.2"
 BASE = Path(__file__).parent
@@ -164,6 +165,68 @@ def write_cover_letter(ad_text, cv_text, checks, system_prompt):
     return response["message"]["content"]
 
 
+def model_fact_check(letter, cv_text, ad_text):
+    response = ollama.chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": FACT_CHECK_PROMPT},
+            {
+                "role": "user",
+                "content": f"=== CV ===\n{cv_text}\n\n=== JOB AD ===\n{ad_text}\n\n=== COVER LETTER ===\n{letter}",
+            },
+        ],
+        options={"temperature": 0},
+    )
+    reply = response["message"]["content"].strip()
+    if reply.upper().startswith("OK"):
+        return []
+    return [f"Model check: {reply}"]
+
+def code_fact_check(letter, cv_text, ad_text):
+    issues = []
+    source_text = f"{cv_text}\n{ad_text}"
+    source_lower = source_text.lower()
+
+    # 1. Word count check (> 200 words)
+    words = letter.split()
+    if len(words) > 200:
+        issues.append(f"Too long ({len(words)} words > 200)")
+
+    # 2. Invented numbers check (years, counts, etc. not in CV or ad)
+    source_numbers = set(re.findall(r"\b\d+\b", source_text))
+    letter_numbers = set(re.findall(r"\b\d+\b", letter))
+    bad_numbers = letter_numbers - source_numbers
+    if bad_numbers:
+        issues.append(f"Invented numbers: {sorted(bad_numbers)}")
+
+    # 3. Company / capitalized entity check (capitalized words mid-sentence not in CV or ad)
+    for line in letter.splitlines():
+        line_words = line.strip().split()
+        # Skip the first word of each line (greetings/sentence starts)
+        for word in line_words[1:]:
+            clean_word = re.sub(r"[^A-Za-zÅÄÖåäö]", "", word)
+            if len(clean_word) > 2 and clean_word[0].isupper():
+                if clean_word.lower() not in source_lower:
+                    issues.append(f"Unknown name/company: '{clean_word}'")
+
+    return issues
+
+def generate_and_verify_letter(ad_text, cv_text, checks):
+    for attempt in range(2):  # Attempt 0 = first try, Attempt 1 = one retry
+        letter = write_cover_letter(ad_text, cv_text, checks, COVER_LETTER_V3)
+
+        issues = code_fact_check(letter, cv_text, ad_text) + model_fact_check(letter, cv_text, ad_text)
+
+        if not issues:
+            status = "OK" if attempt == 0 else "fixed after a retry"
+            return letter, status, "All checks passed."
+
+        last_reasons = "; ".join(issues)
+
+    return letter, "needs a human", last_reasons
+
+
+
 # --- MENU STEPS ---
 def run_step_2():
     for ad_file in sorted((BASE / "job_ads").glob("*.txt")):
@@ -259,6 +322,25 @@ def run_step_8():
         print(f"\n=== COVER LETTER FOR {cv_name} -> {ad_name} ({word_count} words) ===")
         print(letter)
 
+def run_step_9():
+    top_pairs = [
+        ("sam_rivera.txt", "01_greenleaf_junior_python.txt"),
+        ("jordan_lee.txt", "02_lumen_data_analyst.txt"),
+    ]
+
+    for cv_name, ad_name in top_pairs:
+        cv_text = (BASE / "cvs" / cv_name).read_text(encoding="utf-8")
+        ad_text = (BASE / "job_ads" / ad_name).read_text(encoding="utf-8")
+        job = extract_job(ad_text)
+        checks = match(job, cv_text)
+
+        letter, status, reason = generate_and_verify_letter(ad_text, cv_text, checks)
+
+        print(f"\n=== {cv_name} -> {ad_name} ===")
+        print(f"STATUS: {status} | REASON: {reason}")
+        print("-" * 50)
+        print(letter)
+
 
 # --- INTERACTIVE MENU ---
 if __name__ == "__main__":
@@ -270,6 +352,7 @@ if __name__ == "__main__":
         print("  6 - Test skill matching on Sam + Greenleaf")
         print("  7 - Rank all ads & show Top 3 per CV")
         print("  8 - Write cover letters for top-ranked ads")
+        print("  9 - Fact-check cover letters")
         print("  0 - Exit")
 
         choice = input("Enter number: ").strip()
@@ -285,6 +368,8 @@ if __name__ == "__main__":
             run_step_7()
         elif choice == "8": 
             run_step_8()
+        elif choice == "9": 
+            run_step_9()    
         elif choice == "0":
             break
         else:
