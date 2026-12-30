@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Literal
 import ollama
 from pydantic import BaseModel, ValidationError
+from cover_letter import COVER_LETTER_V1, COVER_LETTER_V2, COVER_LETTER_V3
 
 MODEL = "llama3.2"
 BASE = Path(__file__).parent
@@ -13,6 +14,7 @@ JOB_PROMPT = "Extract job details from the ad."
 PROFILE_PROMPT = """Extract the candidate's profile from the CV.
 - Only extract facts explicitly stated in the CV.
 - Do not add or assume skills, jobs, or degrees that are not written."""
+
 SKILL_PROMPT = """You are an expert technical recruiter evaluating CVs.
 
 Your task is to determine whether the candidate demonstrates the requested skill.
@@ -39,8 +41,10 @@ RULES:
 7. If the CV contains no evidence:
    - met = false
    - evidence = ""
-"""
 
+IMPORTANT:
+A skill explicitly mentioned in the CV MUST be considered met.
+"""
 
 # --- SCHEMAS ---
 class JobAd(BaseModel):
@@ -136,6 +140,29 @@ def match(job, cv_text):
         results.append(check)
     return results
 
+def write_cover_letter(ad_text, cv_text, checks, system_prompt):
+    match_lines = [
+        f"- {c.skill}: {'MET' if c.met else 'NOT MET'} (Evidence: '{c.evidence}')"
+        for c in checks
+    ]
+    match_summary = "\n".join(match_lines)
+
+    user_message = (
+        f"=== JOB AD ===\n{ad_text}\n\n"
+        f"=== CV ===\n{cv_text}\n\n"
+        f"=== MATCH RESULTS ===\n{match_summary}"
+    )
+
+    response = ollama.chat(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        options={"temperature": 0.2},
+    )
+    return response["message"]["content"]
+
 
 # --- MENU STEPS ---
 def run_step_2():
@@ -214,6 +241,24 @@ def run_step_7():
         for score, ad_name, evidence in ranked[:3]:
             print(f"  {score:.0f}% | {ad_name} | Evidence: {evidence}")
 
+def run_step_8():
+    top_pairs = [
+        ("sam_rivera.txt", "01_greenleaf_junior_python.txt"),
+        ("jordan_lee.txt", "02_lumen_data_analyst.txt"),
+    ]
+
+    for cv_name, ad_name in top_pairs:
+        cv_text = (BASE / "cvs" / cv_name).read_text(encoding="utf-8")
+        ad_text = (BASE / "job_ads" / ad_name).read_text(encoding="utf-8")
+        job = extract_job(ad_text)
+        checks = match(job, cv_text)
+
+        letter = write_cover_letter(ad_text, cv_text, checks, COVER_LETTER_V3)
+        word_count = len(letter.split())
+
+        print(f"\n=== COVER LETTER FOR {cv_name} -> {ad_name} ({word_count} words) ===")
+        print(letter)
+
 
 # --- INTERACTIVE MENU ---
 if __name__ == "__main__":
@@ -224,6 +269,7 @@ if __name__ == "__main__":
         print("  5 - Extract CV profiles")
         print("  6 - Test skill matching on Sam + Greenleaf")
         print("  7 - Rank all ads & show Top 3 per CV")
+        print("  8 - Write cover letters for top-ranked ads")
         print("  0 - Exit")
 
         choice = input("Enter number: ").strip()
@@ -237,10 +283,24 @@ if __name__ == "__main__":
             run_step_6()
         elif choice == "7":
             run_step_7()
+        elif choice == "8": 
+            run_step_8()
         elif choice == "0":
             break
         else:
             print("Invalid choice.")
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # notes
@@ -280,8 +340,20 @@ Jordan Lee (Career changer to Data: Excel, SQL, Power BI, basic Python/pandas)
   0% | 10_riverbank_bi_developer.txt | Evidence: []
   0% | 09_solace_tech_ninja.txt | Evidence: []
 
-only one match on Python for Sam. 
-this model is incapable of matching words, it was a waste of time.
+at first only one match on Python for Sam. 
+afte chanig the skill promt to " A skill is MET if:
+   - The exact skill is mentioned." a bettre result was given with around 75% macth
 
 
+ === TOP 3 FOR jordan_lee.txt ===
+  75% | 02_lumen_data_analyst.txt | Evidence: ["SQL: 'analysis of 2 years of sales data with SQL and pandas.'", "Excel: 'Excel (advanced: pivot tables, formulas), SQL, Power BI, Python (pandas, basics), presenting to groups.'", "Power BI: 'Sales dashboard in Pow groups.'", "Power BI: 'Sales dashboard in Power BI for my own store, used by the regional manager.'"]
+  67% | 01_greenleaf_junior_python.txt | Evidence: ["Python: 'Python (pandas, basics)'", "SQL: 'analysis of 2 years of sales data with SQL and pandas.'"]
+  50% | 10_riverbank_bi_developer.txt | Evidence: ["SQL: 'analysis of 2 years of sales data with SQL and pandas.'", "Power BI: 'Sales dashboard in Power BI for my own store, used by the regional manager.'"]
+
+=== TOP 3 FOR sam_rivera.txt ===
+  75% | 08_orbit_python_junior_es.txt | Evidence: ["Python: 'Skills\nPython, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, MongoDB.'", "SQL: 'Booking system: a web app in Flask with a SQL database, deployed on Heroku.'", "inglés: 'En database, deployed on Heroku.'", "inglés: 'English (fluent), Spanish (basic).'"]
+  75% | 04_bluepeak_ml_engineer.txt | Evidence: ["Python: 'Skills\nPython, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, MongoDB.'", "pandas: 'Skills\nPython, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker,rn, Flask, REST APIs (requests), basic Docker, MongoDB.'", "scikit-learn: 'Churn model: a model in scikit-learn that predicts which webshop customers will leave.'"]
+  67% | 01_greenleaf_junior_python.txt | Evidence: ["Python: 'Skills\nPython, SQL, Git, pandas, scikit-learn, Flask, REST APIs (requests), basic Docker, MongoDB.'", "SQL: 'Booking system: a web app in Flask with a SQL database, deployed on Heroku.'"]L database, deployed on Heroku.'"]  
+
+  
 """
